@@ -14,6 +14,7 @@ interface PuntoControlRepository : JpaRepository<PuntoControlEntity, Int> {
 }
 
 interface MedicionRepository : JpaRepository<MedicionEntity, Int> {
+    fun existsByCodigoPuntoAndGranja(codigoPunto: String, granja: String): Boolean
     fun findAllByOrderByIdDesc(): List<MedicionEntity>
     fun findAllByGranjaAndCodigoPuntoAndIdGreaterThan(
         granja: String,

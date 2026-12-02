@@ -10,9 +10,11 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -63,6 +65,49 @@ class ApiController(
                 nombre = requestBody.nombre
             )
         ).toResponse()
+    }
+
+    @PutMapping("/puntos/{id}")
+    fun actualizarPunto(
+        @PathVariable id: Int,
+        @Valid @RequestBody body: PuntoControlRequest,
+        request: HttpServletRequest
+    ): PuntoControlResponse {
+        val usuario = request.usuario()
+        usuario.exigirRol("SUPERVISOR")
+        usuario.exigirGranja(body.granja)
+        val punto = puntos.findById(id).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "El punto de control no existe")
+        }
+        usuario.exigirGranja(punto.granja)
+        if (body.codigo != punto.codigo && puntos.existsByCodigo(body.codigo)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "El código del punto ya existe")
+        }
+        punto.granja = body.granja
+        punto.galpon = body.galpon
+        punto.codigo = body.codigo
+        punto.ubicacion = body.ubicacion
+        punto.tipo = body.tipo
+        punto.nombre = body.nombre
+        return puntos.save(punto).toResponse()
+    }
+
+    @DeleteMapping("/puntos/{id}")
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
+    fun eliminarPunto(@PathVariable id: Int, request: HttpServletRequest) {
+        val usuario = request.usuario()
+        usuario.exigirRol("SUPERVISOR")
+        val punto = puntos.findById(id).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "El punto de control no existe")
+        }
+        usuario.exigirGranja(punto.granja)
+        if (mediciones.existsByCodigoPuntoAndGranja(punto.codigo, punto.granja)) {
+            throw ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "No se puede eliminar un punto que ya tiene mediciones"
+            )
+        }
+        puntos.delete(punto)
     }
 
     @GetMapping("/mediciones")
@@ -143,6 +188,48 @@ class ApiController(
                 validador = null
             )
         ).toResponse()
+    }
+
+    @PutMapping("/acciones/{medicionId}")
+    fun actualizarAccion(
+        @PathVariable medicionId: Int,
+        @Valid @RequestBody body: AccionCorrectivaRequest,
+        request: HttpServletRequest
+    ): AccionCorrectivaResponse {
+        val usuario = request.usuario()
+        usuario.exigirRol("OPERARIO", "SUPERVISOR")
+        val accion = acciones.findById(medicionId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "La acción correctiva no existe")
+        }
+        val medicion = mediciones.findById(medicionId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "La medición no existe")
+        }
+        usuario.exigirGranja(medicion.granja)
+        if (accion.cerrada || (usuario.rol != "SUPERVISOR" && accion.responsable != usuario.correo)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede editar esta acción")
+        }
+        accion.descripcion = body.descripcion
+        accion.fecha = body.fecha
+        accion.fotoUri = body.fotoUri
+        return acciones.save(accion).toResponse()
+    }
+
+    @DeleteMapping("/acciones/{medicionId}")
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
+    fun eliminarAccion(@PathVariable medicionId: Int, request: HttpServletRequest) {
+        val usuario = request.usuario()
+        usuario.exigirRol("OPERARIO", "SUPERVISOR")
+        val accion = acciones.findById(medicionId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "La acción correctiva no existe")
+        }
+        val medicion = mediciones.findById(medicionId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "La medición no existe")
+        }
+        usuario.exigirGranja(medicion.granja)
+        if (accion.cerrada || (usuario.rol != "SUPERVISOR" && accion.responsable != usuario.correo)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "No se puede eliminar esta acción")
+        }
+        acciones.delete(accion)
     }
 
     @PatchMapping("/acciones/{medicionId}/cierre")

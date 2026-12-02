@@ -53,6 +53,54 @@ class BackendCloroApplicationTests {
         )
             .andExpect(status().isForbidden)
 
+        val supervisorToken = iniciarSesion("supervisor1@demo.cloro")
+        val puntoCreado = mockMvc.perform(
+            post("/api/v1/puntos")
+                .header("Authorization", "Bearer $supervisorToken")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"granja":"Granja 1","galpon":"Galpón C","codigo":"G1-P98","ubicacion":"Bebedero norte","tipo":"Bebedero","nombre":"Línea nueva"}"""
+                )
+        )
+            .andExpect(status().isCreated)
+            .andReturn()
+            .response
+            .contentAsString
+        val puntoId = Regex("\"id\":(\\d+)")
+            .find(puntoCreado)
+            ?.groupValues
+            ?.get(1)
+            ?: error("No se devolvió el id del punto")
+
+        mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/v1/puntos/$puntoId"
+            )
+                .header("Authorization", "Bearer $supervisorToken")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"granja":"Granja 1","galpon":"Galpón C","codigo":"G1-P98","ubicacion":"Bebedero sur","tipo":"Bebedero","nombre":"Línea actualizada"}"""
+                )
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.nombre").value("Línea actualizada"))
+
+        mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/api/v1/puntos/$puntoId"
+            )
+                .header("Authorization", "Bearer $supervisorToken")
+        )
+            .andExpect(status().isNoContent)
+
+        mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/api/v1/puntos/1"
+            )
+                .header("Authorization", "Bearer $supervisorToken")
+        )
+            .andExpect(status().isConflict)
+
         mockMvc.perform(
             post("/api/v1/mediciones")
                 .header("Authorization", "Bearer $token")
@@ -88,9 +136,22 @@ class BackendCloroApplicationTests {
             ?.get(1)
             ?.toInt()
             ?: error("No se devolvió la medición base")
+        val supervisorToken = iniciarSesion("supervisor1@demo.cloro")
+        mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/v1/acciones/1"
+            )
+                .header("Authorization", "Bearer $supervisorToken")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"medicionId":1,"descripcion":"Dosificador ajustado","responsable":"falso","fecha":"01/12/2026 12:15","fotoUri":null,"cerrada":false,"fechaCierre":null,"medicionBaseId":0,"validador":null}"""
+                )
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.descripcion").value("Dosificador ajustado"))
+            .andExpect(jsonPath("$.responsable").value("operario1@demo.cloro"))
 
         registrarMedicion(operarioToken, cloro = 2.5)
-        val supervisorToken = iniciarSesion("supervisor1@demo.cloro")
         val solicitudCierre =
             """{"fechaCierre":"01/12/2026 13:00","validador":"falso"}"""
         mockMvc.perform(
