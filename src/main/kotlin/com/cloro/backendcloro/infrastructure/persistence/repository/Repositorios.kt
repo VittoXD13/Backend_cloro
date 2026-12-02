@@ -1,4 +1,9 @@
-package com.cloro.backendcloro.data
+package com.cloro.backendcloro.infrastructure.persistence.repository
+
+import com.cloro.backendcloro.infrastructure.persistence.entity.AccionCorrectivaEntity
+import com.cloro.backendcloro.infrastructure.persistence.entity.MedicionEntity
+import com.cloro.backendcloro.infrastructure.persistence.entity.PuntoControlEntity
+import com.cloro.backendcloro.infrastructure.persistence.entity.UsuarioEntity
 
 import org.springframework.data.jpa.repository.JpaRepository
 

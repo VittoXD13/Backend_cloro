@@ -1,4 +1,4 @@
-package com.cloro.backendcloro.data
+package com.cloro.backendcloro.infrastructure.persistence.entity
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity

@@ -1,9 +1,15 @@
-package com.cloro.backendcloro.data
+package com.cloro.backendcloro.infrastructure.persistence.seed
 
-import com.cloro.backendcloro.api.AutenticacionService
+import com.cloro.backendcloro.infrastructure.persistence.entity.MedicionEntity
+import com.cloro.backendcloro.infrastructure.persistence.entity.PuntoControlEntity
+import com.cloro.backendcloro.infrastructure.persistence.entity.UsuarioEntity
+import com.cloro.backendcloro.infrastructure.persistence.repository.MedicionRepository
+import com.cloro.backendcloro.infrastructure.persistence.repository.PuntoControlRepository
+import com.cloro.backendcloro.infrastructure.persistence.repository.UsuarioRepository
 import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.crypto.password.PasswordEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,7 +20,8 @@ class InicializadorDatos {
     fun cargarDatos(
         usuarios: UsuarioRepository,
         puntos: PuntoControlRepository,
-        mediciones: MedicionRepository
+        mediciones: MedicionRepository,
+        passwordEncoder: PasswordEncoder
     ) = CommandLineRunner {
         if (usuarios.count() == 0L) {
             repeat(5) { indice ->
@@ -23,6 +30,7 @@ class InicializadorDatos {
                     .forEach { (rol, prefijo) ->
                         crearUsuario(
                             usuarios,
+                            passwordEncoder,
                             "$prefijo${indice + 1}@demo.cloro",
                             rol,
                             setOf(granja)
@@ -30,6 +38,7 @@ class InicializadorDatos {
                     }
                 crearUsuario(
                     usuarios,
+                    passwordEncoder,
                     "jefatura${indice + 1}@demo.cloro",
                     "JEFATURA",
                     setOf("Granja 1", "Granja 2", "Granja 3")
@@ -73,6 +82,7 @@ class InicializadorDatos {
 
     private fun crearUsuario(
         usuarios: UsuarioRepository,
+        passwordEncoder: PasswordEncoder,
         correo: String,
         rol: String,
         granjas: Set<String>
@@ -80,7 +90,7 @@ class InicializadorDatos {
         usuarios.save(
             UsuarioEntity(
                 correo = correo,
-                claveHash = requireNotNull(AutenticacionService.encoder.encode("cloro1234")),
+                claveHash = requireNotNull(passwordEncoder.encode("cloro1234")),
                 rol = rol,
                 granjasCsv = granjas.joinToString(",")
             )

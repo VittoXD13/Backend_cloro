@@ -1,4 +1,4 @@
-package com.cloro.backendcloro.api
+package com.cloro.backendcloro.api.dto
 
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
@@ -97,8 +97,3 @@ data class AccionCorrectivaResponse(
 
 data class ApiError(val mensaje: String)
 
-data class UsuarioSesion(
-    val correo: String,
-    val rol: String,
-    val granjas: Set<String>
-)
