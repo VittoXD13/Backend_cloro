@@ -1,0 +1,27 @@
+package com.cloro.backendcloro.data
+
+import org.springframework.data.jpa.repository.JpaRepository
+
+interface UsuarioRepository : JpaRepository<UsuarioEntity, Int> {
+    fun findByCorreoIgnoreCase(correo: String): UsuarioEntity?
+}
+
+interface PuntoControlRepository : JpaRepository<PuntoControlEntity, Int> {
+    fun existsByCodigo(codigo: String): Boolean
+    fun existsByCodigoAndGranja(codigo: String, granja: String): Boolean
+    fun findByCodigoAndGranja(codigo: String, granja: String): PuntoControlEntity?
+    fun findAllByOrderByGranjaAscGalponAscCodigoAsc(): List<PuntoControlEntity>
+}
+
+interface MedicionRepository : JpaRepository<MedicionEntity, Int> {
+    fun findAllByOrderByIdDesc(): List<MedicionEntity>
+    fun findAllByGranjaAndCodigoPuntoAndIdGreaterThan(
+        granja: String,
+        codigoPunto: String,
+        id: Int
+    ): List<MedicionEntity>
+}
+
+interface AccionCorrectivaRepository : JpaRepository<AccionCorrectivaEntity, Int> {
+    fun findAllByOrderByFechaDesc(): List<AccionCorrectivaEntity>
+}
