@@ -50,6 +50,14 @@ data class MedicionRequest(
     @field:NotBlank val fecha: String
 )
 
+data class ActualizarMedicionRequest(
+    @field:DecimalMin("0.0") @field:DecimalMax("10.0") val cloro: Double,
+    @field:DecimalMin("0.0") @field:DecimalMax("14.0") val ph: Double?,
+    @field:DecimalMin("-50.0") @field:DecimalMax("100.0") val temperatura: Double?,
+    @field:DecimalMin("0.0") val turbidez: Double?,
+    @field:NotBlank val fecha: String
+)
+
 data class MedicionResponse(
     val id: Int,
     val granja: String,

@@ -1,15 +1,20 @@
 package com.cloro.backendcloro.api.controller
 
+import com.cloro.backendcloro.api.dto.ActualizarMedicionRequest
 import com.cloro.backendcloro.api.dto.MedicionRequest
 import com.cloro.backendcloro.api.mapper.toResponse
 import com.cloro.backendcloro.api.security.usuarioAutenticado
+import com.cloro.backendcloro.application.mediciones.ActualizarMedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -41,4 +46,27 @@ class MedicionController(
         ),
         request.usuarioAutenticado()
     ).toResponse()
+
+    @PutMapping("/{id}")
+    fun actualizar(
+        @PathVariable id: Int,
+        @Valid @RequestBody body: ActualizarMedicionRequest,
+        request: HttpServletRequest
+    ) = mediciones.actualizar(
+        id,
+        ActualizarMedicionCommand(
+            cloro = body.cloro,
+            ph = body.ph,
+            temperatura = body.temperatura,
+            turbidez = body.turbidez,
+            fecha = body.fecha
+        ),
+        request.usuarioAutenticado()
+    ).toResponse()
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun eliminar(@PathVariable id: Int, request: HttpServletRequest) {
+        mediciones.eliminar(id, request.usuarioAutenticado())
+    }
 }

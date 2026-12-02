@@ -23,7 +23,7 @@ La app Android usa `http://10.0.2.2:8080/api/v1/` desde el emulador. Para un dis
 - `GET /api/v1/health`
 - `POST /api/v1/auth/login`
 - `/api/v1/puntos`: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}`
-- `/api/v1/mediciones`: `GET`, `POST`
+- `/api/v1/mediciones`: `GET`, `POST`, `PUT /{id}`, `DELETE /{id}`. Una medición vinculada a una acción correctiva no se puede eliminar.
 - `/api/v1/acciones`: `GET`, `POST`, `PUT /{medicionId}`, `DELETE /{medicionId}`, `PATCH /{medicionId}/cierre`
 
 Excepto salud e inicio de sesion, las rutas requieren `Authorization: Bearer <token>`.

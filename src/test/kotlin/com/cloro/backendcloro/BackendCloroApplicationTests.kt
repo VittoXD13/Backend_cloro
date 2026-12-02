@@ -1,13 +1,16 @@
 package com.cloro.backendcloro
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -18,7 +21,7 @@ class BackendCloroApplicationTests {
     private lateinit var mockMvc: MockMvc
 
     @Test
-    fun autenticaYPermiteLeerYCrearMedicionesDeLaGranjaAsignada() {
+    fun autenticaYPermiteCRUDMedicionesDeLaGranjaAsignada() {
         mockMvc.perform(get("/api/v1/mediciones"))
             .andExpect(status().isUnauthorized)
 
@@ -101,7 +104,7 @@ class BackendCloroApplicationTests {
         )
             .andExpect(status().isConflict)
 
-        mockMvc.perform(
+        val medicionCreada = mockMvc.perform(
             post("/api/v1/mediciones")
                 .header("Authorization", "Bearer $token")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -112,6 +115,96 @@ class BackendCloroApplicationTests {
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.id").isNumber)
             .andExpect(jsonPath("$.sincronizacionPendiente").value(false))
+            .andReturn()
+            .response
+            .contentAsString
+        val medicionId = Regex("\"id\":(\\d+)")
+            .find(medicionCreada)
+            ?.groupValues
+            ?.get(1)
+            ?: error("No se devolvió el id de la medición")
+
+        mockMvc.perform(
+            put("/api/v1/mediciones/$medicionId")
+                .header("Authorization", "Bearer $supervisorToken")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"cloro":4.8,"ph":7.2,"temperatura":21.0,"turbidez":0.4,"fecha":"01/12/2026 12:10"}"""
+                )
+        )
+            .andExpect(status().isForbidden)
+
+        mockMvc.perform(
+            delete("/api/v1/mediciones/$medicionId")
+                .header("Authorization", "Bearer $supervisorToken")
+        )
+            .andExpect(status().isForbidden)
+
+        mockMvc.perform(
+            put("/api/v1/mediciones/$medicionId")
+                .header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"cloro":4.8,"ph":7.2,"temperatura":21.0,"turbidez":0.4,"fecha":"01/12/2026 12:10"}"""
+                )
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.cloro").value(4.8))
+            .andExpect(jsonPath("$.fecha").value("01/12/2026 12:10"))
+
+        mockMvc.perform(
+            delete("/api/v1/mediciones/$medicionId")
+                .header("Authorization", "Bearer $token")
+        )
+            .andExpect(status().isNoContent)
+
+        val medicionesRestantes = mockMvc.perform(
+            get("/api/v1/mediciones")
+                .header("Authorization", "Bearer $token")
+        )
+            .andExpect(status().isOk)
+            .andReturn()
+            .response
+            .contentAsString
+        assertFalse(Regex("\"id\":$medicionId([,}])").containsMatchIn(medicionesRestantes))
+    }
+
+    @Test
+    fun noPermiteEliminarMedicionVinculadaAAccionCorrectiva() {
+        val token = iniciarSesion("operario1@demo.cloro")
+        val medicionCreada = mockMvc.perform(
+            post("/api/v1/mediciones")
+                .header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"granja":"Granja 1","galpon":"Galpón A","codigoPunto":"G1-P01","ubicacion":"Bebedero Línea 1","tipoPunto":"Bebedero","punto":"Línea Inicial","cloro":2.5,"ph":7.1,"temperatura":20.0,"turbidez":0.5,"fecha":"01/12/2026 12:00"}"""
+                )
+        )
+            .andExpect(status().isCreated)
+            .andReturn()
+            .response
+            .contentAsString
+        val medicionId = Regex("\"id\":(\\d+)")
+            .find(medicionCreada)
+            ?.groupValues
+            ?.get(1)
+            ?: error("No se devolvió el id de la medición")
+
+        mockMvc.perform(
+            post("/api/v1/acciones")
+                .header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"medicionId":$medicionId,"descripcion":"Ajustar dosificador","responsable":"falso","fecha":"01/12/2026 12:00","fotoUri":null,"cerrada":false,"fechaCierre":null,"medicionBaseId":0,"validador":null}"""
+                )
+        )
+            .andExpect(status().isCreated)
+
+        mockMvc.perform(
+            delete("/api/v1/mediciones/$medicionId")
+                .header("Authorization", "Bearer $token")
+        )
+            .andExpect(status().isConflict)
     }
 
     @Test

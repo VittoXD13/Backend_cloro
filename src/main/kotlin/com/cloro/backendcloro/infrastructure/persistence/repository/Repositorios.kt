@@ -30,4 +30,5 @@ interface MedicionRepository : JpaRepository<MedicionEntity, Int> {
 
 interface AccionCorrectivaRepository : JpaRepository<AccionCorrectivaEntity, Int> {
     fun findAllByOrderByFechaDesc(): List<AccionCorrectivaEntity>
+    fun existsByMedicionBaseId(medicionBaseId: Int): Boolean
 }
