@@ -2,6 +2,7 @@ package com.cloro.backendcloro.application.auth
 
 import com.cloro.backendcloro.application.error.SesionInvalidaException
 import com.cloro.backendcloro.infrastructure.persistence.repository.UsuarioRepository
+import com.cloro.backendcloro.infrastructure.security.JwtTokenService
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 
@@ -16,7 +17,7 @@ data class SesionAutenticada(
 class AutenticacionService(
     private val usuarios: UsuarioRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val sesiones: AlmacenSesiones
+    private val tokens: JwtTokenService
 ) {
     fun iniciarSesion(correo: String, clave: String): SesionAutenticada {
         val usuario = usuarios.findByCorreoIgnoreCase(correo.trim())
@@ -29,7 +30,7 @@ class AutenticacionService(
             granjas = usuario.granjasCsv.split(",").filter(String::isNotBlank).toSet()
         )
         return SesionAutenticada(
-            token = sesiones.crear(sesion),
+            token = tokens.crear(sesion),
             correo = sesion.correo,
             rol = sesion.rol,
             granjas = sesion.granjas
@@ -37,7 +38,7 @@ class AutenticacionService(
     }
 
     fun obtenerSesion(token: String?): UsuarioSesion =
-        token?.let(sesiones::obtener)
+        token?.let(tokens::verificar)
             ?: throw SesionInvalidaException("Token ausente o inválido")
 
     companion object {

@@ -7,6 +7,8 @@ import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.acciones.AccionCorrectivaCommand
 import com.cloro.backendcloro.application.acciones.AccionCorrectivaService
 import com.cloro.backendcloro.application.acciones.CierreAccionCommand
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/acciones")
+@Tag(name = "Acciones correctivas")
+@SecurityRequirement(name = "bearerAuth")
 class AccionCorrectivaController(
     private val acciones: AccionCorrectivaService
 ) {

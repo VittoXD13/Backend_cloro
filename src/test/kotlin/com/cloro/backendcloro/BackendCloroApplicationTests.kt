@@ -14,11 +14,29 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
-@SpringBootTest(properties = ["spring.datasource.url=jdbc:h2:mem:clorotest;DB_CLOSE_DELAY=-1"])
+@SpringBootTest(
+    properties = [
+        "spring.datasource.url=jdbc:h2:mem:clorotest;DB_CLOSE_DELAY=-1",
+        "security.jwt.secret=test-secret-for-jwt-signing-at-least-32-bytes"
+    ]
+)
 @AutoConfigureMockMvc
 class BackendCloroApplicationTests {
     @Autowired
     private lateinit var mockMvc: MockMvc
+
+    @Test
+    fun publicaOpenApiConEsquemaBearerEnRutasProtegidas() {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.info.title").value("Backend Cloro API"))
+            .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+            .andExpect(jsonPath("$.paths['/api/v1/mediciones'].get.security[0].bearerAuth").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.security").doesNotExist())
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+            .andExpect(status().isOk)
+    }
 
     @Test
     fun autenticaYPermiteCRUDMedicionesDeLaGranjaAsignada() {
@@ -45,6 +63,16 @@ class BackendCloroApplicationTests {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(4))
+
+        val firmaAlterada = token.substringAfterLast('.').let { firma ->
+            if (firma.first() == 'A') "B" + firma.drop(1) else "A" + firma.drop(1)
+        }
+        val tokenAlterado = token.substringBeforeLast('.') + "." + firmaAlterada
+        mockMvc.perform(
+            get("/api/v1/puntos")
+                .header("Authorization", "Bearer $tokenAlterado")
+        )
+            .andExpect(status().isUnauthorized)
 
         mockMvc.perform(
             post("/api/v1/puntos")

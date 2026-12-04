@@ -5,6 +5,8 @@ import com.cloro.backendcloro.api.mapper.toResponse
 import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.puntos.PuntoControlCommand
 import com.cloro.backendcloro.application.puntos.PuntoControlService
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -20,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/puntos")
+@Tag(name = "Puntos de control")
+@SecurityRequirement(name = "bearerAuth")
 class PuntoControlController(
     private val puntos: PuntoControlService
 ) {

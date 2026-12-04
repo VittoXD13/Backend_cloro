@@ -7,6 +7,8 @@ import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.mediciones.ActualizarMedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionService
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/mediciones")
+@Tag(name = "Mediciones")
+@SecurityRequirement(name = "bearerAuth")
 class MedicionController(
     private val mediciones: MedicionService
 ) {
