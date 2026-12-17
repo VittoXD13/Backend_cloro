@@ -2,11 +2,13 @@ package com.cloro.backendcloro.api.controller
 
 import com.cloro.backendcloro.api.dto.ActualizarMedicionRequest
 import com.cloro.backendcloro.api.dto.MedicionRequest
+import com.cloro.backendcloro.api.dto.MedicionResponse
 import com.cloro.backendcloro.api.mapper.toResponse
 import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.mediciones.ActualizarMedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionCommand
 import com.cloro.backendcloro.application.mediciones.MedicionService
+import com.cloro.backendcloro.infrastructure.persistence.entity.MedicionEntity
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
@@ -30,15 +32,16 @@ class MedicionController(
     private val mediciones: MedicionService
 ) {
     @GetMapping
-    fun listar(request: HttpServletRequest) =
-        mediciones.listar(request.usuarioAutenticado()).map { it.toResponse() }
+    fun listar(request: HttpServletRequest): List<MedicionResponse> =
+        mediciones.listar(request.usuarioAutenticado())
+            .map { medicion: MedicionEntity -> medicion.toResponse() }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun crear(
         @Valid @RequestBody body: MedicionRequest,
         request: HttpServletRequest
-    ) = mediciones.crear(
+    ): MedicionResponse = mediciones.crear(
         MedicionCommand(
             granja = body.granja,
             codigoPunto = body.codigoPunto,
@@ -56,7 +59,7 @@ class MedicionController(
         @PathVariable id: Int,
         @Valid @RequestBody body: ActualizarMedicionRequest,
         request: HttpServletRequest
-    ) = mediciones.actualizar(
+    ): MedicionResponse = mediciones.actualizar(
         id,
         ActualizarMedicionCommand(
             cloro = body.cloro,

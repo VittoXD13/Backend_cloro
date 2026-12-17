@@ -1,12 +1,14 @@
 package com.cloro.backendcloro.api.controller
 
 import com.cloro.backendcloro.api.dto.AccionCorrectivaRequest
+import com.cloro.backendcloro.api.dto.AccionCorrectivaResponse
 import com.cloro.backendcloro.api.dto.CierreAccionRequest
 import com.cloro.backendcloro.api.mapper.toResponse
 import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.acciones.AccionCorrectivaCommand
 import com.cloro.backendcloro.application.acciones.AccionCorrectivaService
 import com.cloro.backendcloro.application.acciones.CierreAccionCommand
+import com.cloro.backendcloro.infrastructure.persistence.entity.AccionCorrectivaEntity
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
@@ -31,15 +33,16 @@ class AccionCorrectivaController(
     private val acciones: AccionCorrectivaService
 ) {
     @GetMapping
-    fun listar(request: HttpServletRequest) =
-        acciones.listar(request.usuarioAutenticado()).map { it.toResponse() }
+    fun listar(request: HttpServletRequest): List<AccionCorrectivaResponse> =
+        acciones.listar(request.usuarioAutenticado())
+            .map { accion: AccionCorrectivaEntity -> accion.toResponse() }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun crear(
         @Valid @RequestBody body: AccionCorrectivaRequest,
         request: HttpServletRequest
-    ) = acciones.crear(
+    ): AccionCorrectivaResponse = acciones.crear(
         body.toCommand(),
         body.medicionId,
         request.usuarioAutenticado()
@@ -50,7 +53,7 @@ class AccionCorrectivaController(
         @PathVariable medicionId: Int,
         @Valid @RequestBody body: AccionCorrectivaRequest,
         request: HttpServletRequest
-    ) = acciones.actualizar(
+    ): AccionCorrectivaResponse = acciones.actualizar(
         medicionId,
         body.toCommand(),
         request.usuarioAutenticado()
@@ -67,7 +70,7 @@ class AccionCorrectivaController(
         @PathVariable medicionId: Int,
         @Valid @RequestBody body: CierreAccionRequest,
         request: HttpServletRequest
-    ) = acciones.cerrar(
+    ): AccionCorrectivaResponse = acciones.cerrar(
         medicionId,
         CierreAccionCommand(body.fechaCierre),
         request.usuarioAutenticado()

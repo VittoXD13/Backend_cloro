@@ -1,10 +1,12 @@
 package com.cloro.backendcloro.api.controller
 
 import com.cloro.backendcloro.api.dto.PuntoControlRequest
+import com.cloro.backendcloro.api.dto.PuntoControlResponse
 import com.cloro.backendcloro.api.mapper.toResponse
 import com.cloro.backendcloro.api.security.usuarioAutenticado
 import com.cloro.backendcloro.application.puntos.PuntoControlCommand
 import com.cloro.backendcloro.application.puntos.PuntoControlService
+import com.cloro.backendcloro.infrastructure.persistence.entity.PuntoControlEntity
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.servlet.http.HttpServletRequest
@@ -28,22 +30,25 @@ class PuntoControlController(
     private val puntos: PuntoControlService
 ) {
     @GetMapping
-    fun listar(request: HttpServletRequest) =
-        puntos.listar(request.usuarioAutenticado()).map { it.toResponse() }
+    fun listar(request: HttpServletRequest): List<PuntoControlResponse> =
+        puntos.listar(request.usuarioAutenticado())
+            .map { punto: PuntoControlEntity -> punto.toResponse() }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun crear(
         @Valid @RequestBody body: PuntoControlRequest,
         request: HttpServletRequest
-    ) = puntos.crear(body.toCommand(), request.usuarioAutenticado()).toResponse()
+    ): PuntoControlResponse =
+        puntos.crear(body.toCommand(), request.usuarioAutenticado()).toResponse()
 
     @PutMapping("/{id}")
     fun actualizar(
         @PathVariable id: Int,
         @Valid @RequestBody body: PuntoControlRequest,
         request: HttpServletRequest
-    ) = puntos.actualizar(id, body.toCommand(), request.usuarioAutenticado()).toResponse()
+    ): PuntoControlResponse =
+        puntos.actualizar(id, body.toCommand(), request.usuarioAutenticado()).toResponse()
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
